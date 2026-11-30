@@ -1,7 +1,7 @@
 # D9 · Riscos e reservas
 
 **Projeto:** Linha de injeção e pintura de para-choques · Plásticos Abrantes (G7) · ENGN62 2026.2
-**Versão:** 0.1 · **Data de status:** 13/11/2026 · **Responsável:** Marjorie · **Revisão:** Marjorie Santos, 24/11/2026
+**Versão:** 1.0 · **Data de status:** 13/11/2026 · **Responsável:** Marjorie · **Revisão:** Marjorie Santos, 24/11/2026
 **Fontes:** tabelas 01, 26 e 27; convenção 12; folha M6
 
 ## 1. Ameaças abertas (convenção 12: VME = probabilidade × impacto)

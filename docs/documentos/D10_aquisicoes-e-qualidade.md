@@ -1,7 +1,7 @@
 # D10 · Aquisições e qualidade
 
 **Projeto:** Linha de injeção e pintura de para-choques · Plásticos Abrantes (G7) · ENGN62 2026.2
-**Versão:** 0.1 · **Data de status:** 13/11/2026 · **Responsável:** Marjorie · **Revisão:** Marjorie Santos, 24/11/2026
+**Versão:** 1.0 · **Data de status:** 13/11/2026 · **Responsável:** Marjorie · **Revisão:** Marjorie Santos, 24/11/2026
 **Fontes:** tabelas 25, 29 a 32 e 24; convenções 14 e 15
 
 ## 1. Contratos
