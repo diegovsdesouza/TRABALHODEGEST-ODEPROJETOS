@@ -1,7 +1,7 @@
 # D10 · Aquisições e qualidade
 
 **Projeto:** Linha de injeção e pintura de para-choques · Plásticos Abrantes (G7) · ENGN62 2026.2
-**Versão:** 0.1 (rascunho) · **Data de status:** 13/11/2026 · **Responsável:** Marjorie · **Revisão:** ____________
+**Versão:** 0.1 · **Data de status:** 13/11/2026 · **Responsável:** Marjorie · **Revisão:** Marjorie Santos, 24/11/2026
 **Fontes:** tabelas 25, 29 a 32 e 24; convenções 14 e 15
 
 ## 1. Contratos
@@ -77,5 +77,3 @@ Defeitos da trilha ágil: 24 (tabela 24).
 | Linha pronta | SAT com produto e painel-padrão aprovado pela montadora | Coordenador de comissionamento (P11) e cliente (PI13) | A47 |
 | Sistema digital | Item com revisão por par, teste do QA e implantação sem falha | QA (P17) e Product Owner (P13) | A cada item e na revisão da sprint |
 
----
-*Rascunho gerado a partir dos números do sistema (https://trabalhodegest-odeprojetos.netlify.app, data de corte 13/11/2026, com os boletins B1 a B10 lançados). O responsável revisa, completa os campos em branco, ajusta o texto e assina.*
