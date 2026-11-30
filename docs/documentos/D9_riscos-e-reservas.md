@@ -1,7 +1,7 @@
 # D9 · Riscos e reservas
 
 **Projeto:** Linha de injeção e pintura de para-choques · Plásticos Abrantes (G7) · ENGN62 2026.2
-**Versão:** 0.1 (rascunho) · **Data de status:** 13/11/2026 · **Responsável:** Marjorie · **Revisão:** ____________
+**Versão:** 0.1 · **Data de status:** 13/11/2026 · **Responsável:** Marjorie · **Revisão:** Marjorie Santos, 24/11/2026
 **Fontes:** tabelas 01, 26 e 27; convenção 12; folha M6
 
 ## 1. Ameaças abertas (convenção 12: VME = probabilidade × impacto)
@@ -49,6 +49,3 @@
 | R06 · Acidente com afastamento na montagem | 32.810 | **Evitar:** plano de içamento, permissão de trabalho em altura e SESMT presente nos içamentos | 9.900 | P08 Xavier Xavier | Qualquer quase-acidente registrado na A38 |
 
 Custo das cinco respostas: **R$ 137.900**, para reduzir uma exposição de R$ 457.640.
-
----
-*Rascunho gerado a partir dos números do sistema (https://trabalhodegest-odeprojetos.netlify.app, data de corte 13/11/2026, com os boletins B1 a B10 lançados). O responsável revisa, completa os campos em branco, ajusta o texto e assina.*
