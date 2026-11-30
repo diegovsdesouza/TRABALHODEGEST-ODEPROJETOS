@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Modelo 3D da obra</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: planta de obra lida por um comitê — exata, calma, sem enfeite.
+   IDEA: a maquete de canteiro com a régua do cronograma embaixo.
+   PICTURE: o galpão em corte, a linha nova subindo etapa por etapa.
+   COLOUR and TYPE: concreto, grafite e amarelo de segurança; vermelho só para atraso. Hanken Grotesk.
+   LAYOUT: palco 3D grande, painel de status à direita, régua de datas embaixo. */
+:root{color-scheme:light dark;--bg:light-dark(#f4f4f1,#161615);--stage:light-dark(#e6e6e1,#1d1d1b);--ink:light-dark(#1b1c1e,#ececea);--mute:light-dark(#62635f,#a3a39d);--line:light-dark(#d3d3cd,#34342f);--card:light-dark(#ffffff,#222220);--yel:#ffd500;--yel-ink:light-dark(#8a6d00,#ffd500);--red:#e8452c;--grn:light-dark(#23804a,#4fc27e);--gray:light-dark(#9a9a94,#6d6d67)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Hanken Grotesk",system-ui,sans-serif;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
+button{font:inherit;color:inherit}
+.top{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:end;justify-content:space-between;padding:14px max(2vw,14px) 12px;border-bottom:1px solid var(--line)}
+h1{margin:0;font-size:clamp(20px,2.2vw,28px);line-height:1.08;font-weight:700;text-wrap:balance}
+.sub{color:var(--mute);font-size:14px;margin-top:3px}
+.kpis{display:flex;flex-wrap:wrap;gap:8px 26px}
+.kpi b{display:block;font-size:20px;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi span{font-size:13px;color:var(--mute)}
+.kpi .bad{color:var(--red)}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 360px;min-height:0}
+#view{position:relative;background:var(--stage);overflow:hidden;touch-action:none}
+#view canvas{display:block}
+.lbl{font-size:12px;line-height:1.25;background:var(--card);color:var(--ink);border:1px solid var(--line);border-left:3px solid var(--c,#999);padding:3px 7px;border-radius:3px;white-space:nowrap;pointer-events:none;box-shadow:0 1px 3px #0002}
+.lbl small{color:var(--mute)}
+.tools{position:absolute;top:10px;left:10px;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 20px)}
+.tools button,.seg button,.tl button{min-height:36px;padding:0 12px;border:1px solid var(--line);background:var(--card);border-radius:4px;cursor:pointer;font-size:14px}
+.tools button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--yel);outline-offset:2px}
+.walkhelp{position:absolute;top:58px;left:10px;right:10px;width:max-content;max-width:calc(100% - 20px);background:var(--ink);color:var(--bg);font-size:13px;padding:5px 10px;border-radius:4px}
+.pad{position:absolute;right:12px;bottom:12px;display:grid;grid-template-columns:repeat(3,48px);gap:6px}
+.pad button{height:48px;border:1px solid var(--line);background:color-mix(in srgb,var(--card) 90%,transparent);border-radius:6px;font-size:18px;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
+.pad button:active{background:var(--yel);color:#000}
+@media(min-width:901px) and (hover:hover){.pad{opacity:.85}}
+.legend{position:absolute;left:10px;bottom:10px;display:flex;flex-wrap:wrap;gap:4px 14px;background:color-mix(in srgb,var(--card) 88%,transparent);padding:6px 10px;border-radius:4px;font-size:13px}
+.legend i,.dot{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+aside{border-left:1px solid var(--line);overflow-y:auto;padding:14px 16px 20px;background:var(--bg)}
+aside h2{font-size:17px;line-height:1.2;margin:0 0 4px}
+aside h3{font-size:14px;margin:16px 0 6px}
+.note{color:var(--mute);font-size:13px}
+.rows{display:grid;gap:2px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:2px 8px;align-items:center;padding:6px 6px;border-radius:4px;cursor:pointer;border:0;background:none;text-align:left;width:100%;font-size:13.5px}
+.row:hover,.row.sel{background:var(--card)}
+.row .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .pc{text-align:right;font-variant-numeric:tabular-nums}
+.bar{grid-column:1/-1;position:relative;height:6px;background:var(--line);border-radius:3px}
+.bar>i{position:absolute;inset:0 auto 0 0;border-radius:3px}
+.bar>u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+.act{border-top:1px solid var(--line);padding:8px 0;font-size:13.5px}
+.act b{font-weight:600}
+.act .meta{display:grid;grid-template-columns:auto 1fr;gap:0 10px;color:var(--mute);margin-top:3px}
+.act .meta span:nth-child(even){color:var(--ink);font-variant-numeric:tabular-nums}
+.tag{display:inline-block;font-size:12px;padding:0 6px;border-radius:3px;border:1px solid currentColor;margin-left:4px;white-space:nowrap}
+.back{border:0;background:none;padding:0;color:var(--mute);cursor:pointer;font-size:13px;min-height:32px}
+.tl{border-top:1px solid var(--line);padding:10px max(2vw,14px) 12px;display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:8px 16px;align-items:center}
+.seg{display:flex}
+.seg button{border-radius:0}.seg button:first-child{border-radius:4px 0 0 4px}.seg button:last-child{border-radius:0 4px 4px 0;border-left:0}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.date{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;min-width:7.2em}
+.date small{display:block;font-size:12px;font-weight:400;color:var(--mute);line-height:1}
+.track{position:relative;padding-top:30px}
+.track input{width:100%;margin:0;height:28px;accent-color:var(--ink)}
+.mk{position:absolute;top:0;transform:translateX(-50%);font-size:11.5px;white-space:nowrap;color:var(--mute);text-align:center;line-height:1.1}
+.mk::after{content:"";display:block;width:1px;height:12px;background:currentColor;margin:2px auto 0}
+.mk.r2{top:15px}.mk.r2::after{height:0}.mk.L{transform:translateX(-100%);text-align:right}.mk.L::after{margin-right:0}.mk.R{transform:none;text-align:left}.mk.R::after{margin-left:0}
+.mk.st{color:var(--ink);font-weight:600}.mk.ct{color:var(--red)}
+@media(max-width:900px){body{overflow:auto;height:auto;display:block}.main{grid-template-columns:1fr}#view{height:62vh;min-height:340px}aside{border-left:0;border-top:1px solid var(--line);max-height:none}.tl{grid-template-columns:auto 1fr;position:sticky;bottom:0;background:var(--bg)}.track{grid-column:1/-1}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1>Linha de injeção e pintura de para-choques</h1>
+    <div class="sub">Plásticos Abrantes · Camaçari · modelo 3D da obra em etapas (R12 · D17), ligado às atividades e aos épicos</div>
+  </div>
+  <div class="kpis" id="kpis"></div>
+</header>
+<div class="main">
+  <div id="view" aria-label="Modelo 3D da linha">
+    <div class="tools" id="tools">
+      <button data-cam="iso">Perspectiva</button>
+      <button data-cam="linha">Linha nova</button>
+      <button data-cam="planta">Planta</button>
+      <button id="tWalk" aria-pressed="false">Caminhar</button>
+      <button id="tRoof" aria-pressed="false">Telhado</button>
+      <button id="tLbl" aria-pressed="false">Todos os rótulos</button>
+    </div>
+    <div class="walkhelp" id="walkHelp" hidden>W A S D ou setas para andar · arraste para olhar · Shift corre · R / F sobe e desce · Esc sai</div>
+    <div class="pad" id="pad" hidden>
+      <button data-k="up" aria-label="Subir">⤒</button><button data-k="fwd" aria-label="Frente">▲</button><button data-k="down" aria-label="Descer">⤓</button>
+      <button data-k="left" aria-label="Esquerda">◀</button><button data-k="back" aria-label="Trás">▼</button><button data-k="right" aria-label="Direita">▶</button>
+    </div>
+    <div class="legend">
+      <span><i style="background:var(--gray)"></i>não iniciado</span>
+      <span><i style="background:var(--yel)"></i>em andamento</span>
+      <span><i style="background:var(--red)"></i>atrás do plano</span>
+      <span><i style="background:var(--grn)"></i>concluído</span>
+    </div>
+  </div>
+  <aside id="panel"></aside>
+</div>
+<footer class="tl">
+  <div class="seg" role="group" aria-label="Modo">
+    <button id="mPlan" aria-pressed="false">Planejado</button>
+    <button id="mReal" aria-pressed="true">Real + previsão</button>
+  </div>
+  <button id="play" aria-label="Reproduzir">▶ Reproduzir</button>
+  <div class="track"><div id="marks"></div><input id="slider" type="range" min="0" step="1" aria-label="Data"></div>
+  <div class="date" id="dateOut"></div>
+</footer>
+
+<script>// ============================================================
+// DADOS DO CASO — Plásticos Abrantes (Grupo 7)
+// Transcritos das tabelas 01, 07, 08, 10, 11, 13, 14, 16, 17 e 38.
+// No sistema do grupo, troque este bloco por consultas ao Supabase.
+// ============================================================
+const DADOS = {
+  dataInicio: '2026-02-02',
+  dataStatus: '2026-11-13',
+  ultimoInforme: '2026-10-30',
+  dataContratual: '2027-05-07',
+  custoAtrasoDU: 50100,
+  // id, nome, tipo, x, y, z, largura, comprimento, altura, vinculo_tipo, vinculo_ids
+  elementos: [
+    ['EL01','Terreno e pátio','AREA',-15,-15,-0.2,192,92,0.2,'NENHUM',''],
+    ['EL02','Galpão existente (envoltória)','EDIFICACAO',0,0,0,162,62,11,'NENHUM',''],
+    ['EL03','Linha de painéis (em operação)','EQUIPAMENTO_EXISTENTE',6,4,0,150,9,4.5,'NENHUM',''],
+    ['EL04','Canteiro e tapume de isolamento','AREA',4,34.5,0,154,1,2.4,'ATIVIDADE','A24'],
+    ['EL05','Bases dos equipamentos','AREA',8,39,-0.6,144,11,0.6,'ATIVIDADE','A25;A26'],
+    ['EL06','Piso industrial e canaletas','AREA',6,36,0,150,20,0.3,'ATIVIDADE','A27'],
+    ['EL07','Adequação predial (cobertura e exaustão)','EDIFICACAO',6,36,10.2,150,20,0.6,'ATIVIDADE','A30'],
+    ['EL08','Rede de combate a incêndio','UTILIDADE',6,55.5,8.5,150,0.4,0.4,'ATIVIDADE','A31'],
+    ['EL09','Injetora de 3.200 t','EQUIPAMENTO',10,40,0.3,42.1,9,6.5,'ATIVIDADE','A09;A12;A13;A38;A41'],
+    ['EL10','Cabine de pintura robotizada','EQUIPAMENTO',56.1,40,0.3,55.1,8,5,'ATIVIDADE','A16;A19;A20;A39;A41'],
+    ['EL11','Transportador aéreo e robôs de manipulação','EQUIPAMENTO',115.2,40,0.3,29.2,7,4,'ATIVIDADE','A22;A23;A40'],
+    ['EL12','Proteções e enclausuramento (NR-12)','EQUIPAMENTO',9,50.5,0.3,142,0.6,2.2,'ATIVIDADE','A43;A44'],
+    ['EL13','Utilidades: água gelada, ar comprimido e tratamento de efluentes','UTILIDADE',164,38,0,10,14,6,'ATIVIDADE','A28;A29'],
+    ['EL14','Sala elétrica e painéis de força','UTILIDADE',164,54,0,10,7,4,'ATIVIDADE','A32;A33;A34;A42'],
+    ['EL15','Rede industrial e instrumentação','UTILIDADE',8,34,5.5,146,1,0.5,'ATIVIDADE','A35;A36;A37'],
+    ['EL16','Sala de controle (sistemas digitais)','MODULO_DIGITAL',2,28,0,9,6,3.2,'RELEASE','R1;R2;R3'],
+    ['EL17','Módulo: Coleta de dados da linha','MODULO_DIGITAL',13,28,0,5,5,5.2,'EPICO','EP01'],
+    ['EL18','Módulo: Painel de desempenho e paradas','MODULO_DIGITAL',20,28,0,5,5,5.5,'EPICO','EP02'],
+    ['EL19','Módulo: Rastreabilidade de lotes e qualidade','MODULO_DIGITAL',27,28,0,5,5,4.3,'EPICO','EP03'],
+    ['EL20','Módulo: Receitas, setup e ordens de produção','MODULO_DIGITAL',34,28,0,5,5,3.1,'EPICO','EP04'],
+    ['EL21','Módulo: Manutenção e treinamento digital','MODULO_DIGITAL',41,28,0,5,5,4,'EPICO','EP05'],
+    ['EL22','Sala de treinamento','EDIFICACAO',144,28,0,12,6,3.2,'ATIVIDADE','A51;A52;A53'],
+    ['EL23','Almoxarifado de sobressalentes','EDIFICACAO',128,28,0,12,6,3.2,'ATIVIDADE','A54'],
+    ['EL24','Doca e área de testes com produto','AREA',152,40,0,8,14,0.2,'ATIVIDADE','A46;A47;A48;A49'],
+  ],
+  // id: [nome, otimista, mais provável, pessimista, duração fixa]
+  atividades: {
+    A01:['Elaborar o projeto básico e o layout da linha',17,20,26],
+    A02:['Elaborar o projeto executivo civil e de utilidades',22,25,38],
+    A03:['Elaborar o projeto executivo elétrico e de automação',24,28,36],
+    A04:['Compatibilizar os projetos e emitir para construção',5,6,8],
+    A05:['Obter as licenças e aprovações (ambiental e bombeiros)',35,45,86],
+    A06:['Realizar a análise de risco NR-12 do projeto',9,12,24],
+    A07:['Elaborar a especificação técnica: Injetora de 3.200 t',6,8,13],
+    A08:['Contratar o fornecimento: Injetora de 3.200 t',6,7,10],
+    A09:['Fabricar: Injetora de 3.200 t',94,115,174],
+    A10:['Aprovar os desenhos de fabricação e de bases: Injetora de 3.200 t',8,10,15],
+    A11:['Realizar o teste de aceite em fábrica (FAT): Injetora de 3.200 t',4,5,9],
+    A12:['Transportar e desembaraçar: Injetora de 3.200 t',20,25,43],
+    A13:['Receber e inspecionar na fábrica: Injetora de 3.200 t',2,3,5],
+    A14:['Elaborar a especificação técnica: Cabine de pintura robotizada',8,10,15],
+    A15:['Contratar o fornecimento: Cabine de pintura robotizada',6,8,12],
+    A16:['Fabricar: Cabine de pintura robotizada',80,100,163],
+    A17:['Aprovar os desenhos de fabricação e de bases: Cabine de pintura robotizada',8,10,17],
+    A18:['Realizar o teste de aceite em fábrica (FAT): Cabine de pintura robotizada',4,5,8],
+    A19:['Transportar e descarregar: Cabine de pintura robotizada',7,8,12],
+    A20:['Receber e inspecionar na fábrica: Cabine de pintura robotizada',2,3,5],
+    A21:['Especificar e contratar: Transportador aéreo e robôs de manipulação',13,18,28],
+    A22:['Fabricar e entregar: Transportador aéreo e robôs de manipulação',61,75,118],
+    A23:['Receber e inspecionar na fábrica: Transportador aéreo e robôs de manipulação',2,3,5],
+    A24:['Mobilizar o canteiro e isolar a área em relação à Linha de painéis',6,8,14],
+    A25:['Demolir o piso existente e escavar as bases',8,10,15],
+    A26:['Executar as bases dos equipamentos',15,20,27],
+    A27:['Executar o piso industrial e as canaletas',18,22,32],
+    A28:['Instalar as redes de utilidades: água gelada, ar comprimido e tratamento de efluentes',26,35,58],
+    A29:['Testar e liberar as redes de utilidades',4,5,8],
+    A30:['Adequar o prédio (cobertura, exaustão e iluminação)',21,25,35],
+    A31:['Instalar a rede de combate a incêndio da área',12,14,23],
+    A32:['Fabricar e instalar os painéis de força e a subestação',32,40,56],
+    A33:['Instalar a infraestrutura elétrica e lançar os cabos',23,28,39],
+    A34:['Energizar os painéis e testar a alimentação',3,4,6],
+    A35:['Instalar a instrumentação e a rede industrial',20,25,45],
+    A36:['Programar os CLPs e o supervisório',31,38,69],
+    A37:['Testar a lógica dos CLPs em bancada',6,8,13],
+    A38:['Montar: Injetora de 3.200 t',19,25,38],
+    A39:['Montar: Cabine de pintura robotizada',18,22,37],
+    A40:['Montar e interligar: Transportador aéreo e robôs de manipulação',14,18,30],
+    A41:['Alinhar e nivelar os equipamentos',5,6,9],
+    A42:['Interligar eletricamente os equipamentos',12,15,21],
+    A43:['Instalar as proteções e adequar a linha à NR-12',9,12,17],
+    A44:['Emitir o laudo de conformidade com a NR-12',4,5,10],
+    A45:['Elaborar os procedimentos de comissionamento e partida',8,10,18],
+    A46:['Executar os testes a frio (sem produto)',9,12,22],
+    A47:['Executar o teste de aceite em campo (SAT) com produto',8,10,16],
+    A48:['Corrigir as pendências do teste de aceite',6,8,14],
+    A49:['Conduzir a partida assistida e a curva de ramp-up',16,20,36],
+    A50:['Recrutar e contratar os operadores da nova linha',24,30,40],
+    A51:['Elaborar o plano de treinamento e os materiais',13,15,20],
+    A52:['Elaborar os procedimentos operacionais padrão',12,15,19],
+    A53:['Treinar os operadores e a equipe de manutenção',13,15,21],
+    A54:['Organizar os sobressalentes, os planos de manutenção e o data book',13,15,18],
+    A55:['Registrar as lições aprendidas e desmobilizar o canteiro',5,6,8],
+    A56:['Formalizar o aceite final e encerrar o projeto',4,5,7],
+    A57:['Desenvolver até a Release 1 (MVP) — sprints 1 a 5',0,0,0,47],
+    A58:['Desenvolver até a Release 2 — sprints 6 a 11',0,0,0,59],
+    A59:['Desenvolver até a Release 3 — sprints 12 a 17',0,0,0,56],
+  },
+  // predecessora>sucessora:tipo:defasagem  (TI = término-início, II = início-início)
+  dependencias: 'A01>A02:TI:0 A01>A03:TI:0 A02>A04:TI:0 A03>A04:TI:0 A01>A05:II:10 A03>A06:II:12 A01>A07:TI:0 A07>A08:TI:0 A08>A09:TI:0 A08>A10:TI:0 A09>A11:TI:0 A11>A12:TI:0 A12>A13:TI:0 A01>A14:TI:0 A14>A15:TI:0 A15>A16:TI:0 A15>A17:TI:0 A16>A18:TI:0 A18>A19:TI:0 A19>A20:TI:0 A01>A21:TI:5 A21>A22:TI:0 A22>A23:TI:0 A04>A24:TI:0 A05>A24:II:25 A24>A25:TI:0 A25>A26:TI:0 A10>A26:TI:0 A17>A26:TI:0 A26>A27:TI:0 A25>A28:II:10 A28>A29:TI:0 A25>A30:II:5 A30>A31:II:8 A04>A32:TI:0 A27>A33:TI:0 A32>A33:II:15 A32>A34:TI:0 A33>A34:TI:0 A33>A35:II:10 A03>A36:TI:10 A36>A37:TI:0 A13>A38:TI:0 A27>A38:TI:0 A20>A39:TI:0 A27>A39:TI:0 A23>A40:TI:0 A38>A40:II:8 A39>A40:II:8 A38>A41:TI:0 A39>A41:TI:0 A34>A42:TI:0 A38>A42:TI:0 A39>A42:TI:0 A40>A43:TI:0 A41>A43:TI:0 A06>A43:TI:0 A43>A44:TI:0 A03>A45:TI:15 A42>A46:TI:0 A44>A46:TI:0 A35>A46:TI:0 A37>A46:TI:0 A29>A46:TI:0 A31>A46:TI:0 A45>A46:TI:0 A46>A47:TI:0 A58>A47:TI:0 A47>A48:TI:0 A47>A49:TI:0 A53>A49:TI:0 A52>A49:TI:0 A01>A50:TI:40 A03>A51:II:20 A51>A52:TI:0 A51>A53:TI:0 A40>A53:TI:0 A50>A53:TI:0 A46>A54:II:0 A49>A55:II:10 A49>A56:TI:0 A54>A56:TI:0 A59>A56:TI:0 A48>A56:TI:0 A55>A56:TI:0 A01>A57:II:60 A57>A58:TI:0 A58>A59:TI:0',
+  feriados: ['2026-02-16','2026-02-17','2026-04-03','2026-04-21','2026-05-01','2026-06-04','2026-06-24','2026-07-02','2026-09-07','2026-10-12','2026-11-02','2026-11-20','2026-12-25','2027-01-01','2027-02-08','2027-02-09','2027-03-26','2027-04-21','2027-05-27','2027-06-24','2027-07-02','2027-09-07','2027-10-12','2027-11-02','2027-11-15','2027-11-20','2027-12-25'],
+  // Tabela 17 — avanço semanal (todas as datas em 2026, MM-DD). s = início real, e = término real
+  avanco: {
+    A01:{s:'02-03',e:'03-09',p:'02-06:15 02-13:35 02-27:75 03-06:95 03-13:100'},
+    A02:{s:'03-10',e:'04-14',p:'03-13:15 03-20:35 03-27:55 04-03:75 04-10:90 04-17:100'},
+    A03:{s:'03-12',e:'04-22',p:'03-13:10 03-20:30 03-27:45 04-03:60 04-10:75 04-24:100'},
+    A04:{s:'04-23',e:'05-04',p:'04-24:20 05-01:80 05-08:100'},
+    A05:{s:'03-04',e:'05-11',p:'03-06:5 03-13:10 03-20:20 03-27:30 04-03:40 04-10:50 04-17:65 05-01:85 05-08:95 05-15:100'},
+    A06:{s:'04-14',e:'05-06',p:'04-17:25 04-24:50 05-01:80 05-08:100'},
+    A07:{s:'03-11',e:'03-23',p:'03-13:35 03-20:90 03-27:100'},
+    A08:{s:'03-26',e:'04-07',p:'03-27:20 04-03:70 04-10:100'},
+    A09:{s:'04-10',e:'10-08',p:'04-10:0 04-17:0 04-24:5 05-01:5 05-08:10 05-15:10 05-22:15 05-29:20 06-05:20 06-12:25 06-19:30 06-26:30 07-03:35 07-10:40 07-17:45 07-24:50 07-31:55 08-07:60 08-14:60 08-21:65 08-28:70 09-04:75 09-11:80 09-18:85 09-25:90 10-02:95 10-09:100'},
+    A10:{s:'04-10',e:'04-27',p:'04-10:10 04-24:90 05-01:100'},
+    A11:{s:'10-09',e:'10-19',p:'10-09:10 10-16:80 10-23:100'},
+    A12:{s:'10-20',p:'10-23:15 10-30:35'},
+    A14:{s:'03-12',e:'03-27',p:'03-13:15 03-20:55 03-27:100'},
+    A15:{s:'03-30',e:'04-13',p:'04-03:30 04-10:85 04-17:100'},
+    A16:{s:'04-16',e:'09-09',p:'04-17:0 04-24:5 05-01:10 05-08:15 05-15:20 05-22:25 05-29:30 06-05:35 06-12:40 06-19:45 06-26:50 07-03:55 07-10:60 07-17:65 07-24:70 08-07:80 08-21:90 08-28:95 09-04:95 09-11:100'},
+    A17:{s:'04-14',e:'04-30',p:'04-17:25 04-24:60 05-01:100'},
+    A18:{s:'09-11',e:'09-17',p:'09-11:10 09-18:100'},
+    A19:{s:'09-18',e:'09-29',p:'09-18:15 09-25:75 10-02:100'},
+    A20:{s:'10-01',e:'10-06',p:'10-02:45 10-09:100'},
+    A21:{s:'03-19',e:'04-17',p:'03-20:10 03-27:35 04-03:55 04-10:80 04-17:100'},
+    A22:{s:'04-28',e:'09-17',p:'05-01:5 05-15:15 05-22:25 05-29:30 06-05:35 06-12:40 06-19:45 06-26:45 07-03:50 07-10:55 07-17:60 07-24:65 07-31:70 08-07:75 08-14:80 08-21:85 08-28:90 09-04:95 09-11:95 09-18:100'},
+    A23:{s:'09-18',e:'09-22',p:'09-18:30 09-25:100'},
+    A24:{s:'05-05',e:'05-15',p:'05-08:45 05-15:100'},
+    A25:{s:'05-18',e:'06-01',p:'05-22:45 05-29:90 06-05:100'},
+    A26:{s:'06-03',e:'07-29',p:'06-05:5 06-12:15 06-19:30 06-26:40 07-03:50 07-10:65 07-17:80 07-24:90 07-31:100'},
+    A27:{s:'08-03',e:'09-11',p:'08-07:10 08-14:30 08-21:45 08-28:65 09-04:85 09-11:100'},
+    A28:{s:'06-03',e:'08-11',p:'06-05:30 06-12:45 06-19:60 06-26:65 07-03:70 07-10:80 07-17:85 07-24:90 07-31:90 08-07:90 08-14:100'},
+    A29:{s:'08-13',e:'08-20',p:'08-14:65 08-21:100'},
+    A30:{s:'05-27',e:'07-08',p:'05-29:5 06-05:15 06-12:35 06-19:50 06-26:70 07-03:85 07-10:100'},
+    A31:{s:'06-11',e:'07-06',p:'06-12:10 06-19:40 06-26:65 07-03:95 07-10:100'},
+    A32:{s:'05-06',e:'08-28',p:'05-08:5 05-15:10 05-22:15 05-29:20 06-05:25 06-12:30 06-19:35 06-26:40 07-03:45 07-10:55 07-17:60 07-24:65 07-31:75 08-07:80 08-14:85 08-21:95 08-28:100'},
+    A33:{s:'09-14',p:'09-18:10 09-25:15 10-02:25 10-09:40 10-16:45 10-23:60 10-30:70'},
+    A35:{s:'09-29',p:'10-02:10 10-09:30 10-16:45 10-23:60 10-30:80'},
+    A36:{s:'05-08',e:'07-28',p:'05-08:0 05-15:5 05-22:15 05-29:20 06-05:30 06-12:40 06-19:50 06-26:55 07-03:65 07-10:75 07-17:85 07-24:95 07-31:100'},
+    A37:{s:'07-31',e:'08-11',p:'07-31:10 08-07:75 08-14:100'},
+    A39:{s:'10-07',p:'10-09:45 10-16:60 10-23:75 10-30:90'},
+    A45:{s:'05-15',e:'06-01',p:'05-15:5 05-22:45 05-29:90 06-05:100'},
+    A50:{s:'05-08',e:'06-22',p:'05-08:0 05-15:15 05-22:25 05-29:45 06-12:75 06-19:95 06-26:100'},
+    A51:{s:'04-14',e:'05-06',p:'04-17:25 04-24:50 05-01:80 05-08:100'},
+    A52:{s:'05-07',e:'05-28',p:'05-08:5 05-15:35 05-22:70 05-29:100'},
+    A57:{s:'05-04',e:'08-07',p:''},
+  },
+  // Tabela 14 — id|épico|release|pontos|data de conclusão (MM-DD de 2026; vazio = não concluído)
+  backlog: '101|EP01|R1|3|05-06 102|EP01|R1|5|05-14 103|EP01|R1|2|05-08 104|EP01|R1|2|05-15 105|EP02|R1|5|05-15 106|EP02|R1|3|05-19 107|EP01|R1|5|05-22 108|EP02|R1|3|05-22 109|EP01|R1|8|06-08 110|EP02|R1|3|06-12 111|EP02|R1|3|06-01 112|EP02|R1|8|06-11 113|EP01|R1|2|06-02 114|EP02|R1|5|06-15 115|EP01|R1|5|06-18 116|EP02|R1|1|06-16 117|EP01|R1|3|06-19 118|EP02|R1|3|06-22 119|EP01|R1|2|06-23 120|EP01|R1|5|06-30 121|EP02|R1|5|08-04 122|EP01|R1|1|07-01 123|EP02|R1|3|07-06 124|EP02|R1|2|07-07 125|EP03|R2|1|07-08 126|EP03|R2|5|07-20 127|EP03|R2|1|07-08 128|EP04|R2|5|07-31 129|EP04|R2|8|08-20 130|EP03|R2|5|07-28 131|EP03|R2|2|08-05 132|EP04|R2|8|09-18 133|EP03|R2|5|08-21 134|EP04|R2|5|09-22 135|EP04|R2|5|10-02 136|EP03|R2|5|09-25 137|EP03|R2|2|09-24 138|EP03|R2|5|10-16 139|EP03|R2|3|10-29 140|EP03|R2|5| 141|EP04|R2|3| 142|EP04|R2|5| 143|EP03|R2|3| 144|EP04|R2|3| 145|EP04|R2|3| 146|EP01|R2|2| 147|EP04|R2|8| 148|EP05|R3|3| 149|EP05|R3|8| 150|EP05|R3|2| 151|EP05|R3|5| 152|EP05|R3|3| 153|EP05|R3|3| 154|EP05|R3|3| 155|EP05|R3|3| 156|EP05|R3|3| 157|EP05|R3|2| 158|EP03|R3|8| 159|EP05|R3|8| 160|EP05|R3|2| 161|EP03|R3|3| 162|EP04|R3|5| 163|EP02|R1|2|06-19 164|EP03|R1|3|06-29 165|EP01|R1|3|07-24 166|EP02|R1|1|07-24 167|EP01|R1|1|07-31 168|EP02|R1|2|07-28 169|EP01|R1|1|08-05 170|EP05|R1|3|08-12 171|EP04|R1|2|08-06 172|EP04|R2|2|08-20 173|EP05|R2|5|08-25 174|EP04|R2|3|09-09 175|EP03|R2|2|09-08 176|EP03|R2|1|09-22 177|EP04|R2|2|10-02 178|EP05|R2|2|09-23 179|EP05|R2|2|09-25 180|EP04|R2|5|10-06 181|EP05|R2|5|10-14 182|EP04|R2|1|09-28 183|EP04|R2|1|10-07 184|EP03|R2|1|10-30 185|EP04|R2|1| 186|EP04|R2|2| 187|EP04|R2|1|10-29 188|EP03|R2|1| 189|EP04|R2|3|10-28 190|EP04|R2|2| 191|EP04|R2|2|10-30 192|EP04|R2|1| 193|EP05|R2|1|10-30 194|EP03|R2|1|',
+  releases: { R1:{plan:'2026-07-10', real:'2026-08-07', atv:'A57', ini:'2026-05-04'}, R2:{plan:'2026-10-02', atv:'A58', ini:'2026-07-13'}, R3:{plan:'2026-12-25', atv:'A59', ini:'2026-10-05'} },
+  marcos: [['M1','Projeto executivo aprovado','A04'],['M2','Injetora na fábrica','A13'],['M3','Release 1','A57'],['M4','Montagem mecânica concluída','A40'],['M5','SAT aprovado','A47'],['M6','Aceite final','A56']],
+};
+
+// ============================================================
+// MOTOR: calendário, linha de base (CPM + PERT), avanço real e previsão
+// ============================================================
+function criarMotor(D) {
+  const iso = d => d.toISOString().slice(0, 10);
+  const hol = new Set(D.feriados);
+  // dias úteis do projeto: DU 1 = 2026-02-02
+  const du = [];
+  for (let d = new Date(D.dataInicio + 'T12:00:00Z'); du.length < 700; d.setUTCDate(d.getUTCDate() + 1)) {
+    const w = d.getUTCDay(), s = iso(d);
+    if (w !== 0 && w !== 6 && !hol.has(s)) du.push(s);
+  }
+  // quantos dias úteis já se passaram até a data (inclusive)
+  const nDU = s => { let lo = 0, hi = du.length; while (lo < hi) { const m = (lo + hi) >> 1; if (du[m] <= s) lo = m + 1; else hi = m; } return lo; };
+  const dataDU = n => du[Math.max(0, Math.min(du.length - 1, Math.round(n) - 1))];
+  const full = md => md.length === 5 ? '2026-' + md : md;
+  const clamp = x => Math.max(0, Math.min(1, x));
+
+  const A = D.atividades, ids = Object.keys(A);
+  const dur = {};
+  for (const a of ids) { const [, o, m, p, f] = A[a]; dur[a] = f != null ? f : Math.round((o + 4 * m + p) / 6); }
+  const deps = D.dependencias.split(' ').map(t => { const [pr, r] = t.split('>'); const [s, tp, l] = r.split(':'); return { p: pr, s, t: tp, l: +l }; });
+  const preds = {}; ids.forEach(a => preds[a] = []); deps.forEach(d => preds[d.s].push(d));
+  const ordem = []; { const vis = new Set(); const visit = a => { if (vis.has(a)) return; vis.add(a); preds[a].forEach(d => visit(d.p)); ordem.push(a); }; ids.forEach(visit); }
+
+  // Linha de base: ES/EF em dias úteis (a atividade ocupa os DU ES+1 .. EF)
+  const ES = {}, EF = {};
+  for (const a of ordem) {
+    let es = 0;
+    for (const d of preds[a]) es = Math.max(es, d.t === 'TI' ? EF[d.p] + d.l : ES[d.p] + d.l);
+    ES[a] = es; EF[a] = es + dur[a];
+  }
+  // folga total (para marcar o caminho crítico da linha de base)
+  const LS = {}, LF = {}; const fim = EF.A56;
+  for (const a of [...ordem].reverse()) {
+    let lf = fim;
+    for (const d of deps.filter(x => x.p === a)) lf = Math.min(lf, d.t === 'TI' ? LS[d.s] - d.l : LS[d.s] - d.l + dur[a]);
+    LF[a] = lf; LS[a] = lf - dur[a];
+  }
+  const critica = a => LS[a] - ES[a] === 0;
+
+  // Backlog e velocidade
+  const itens = D.backlog.split(' ').map(t => { const [id, ep, rel, pts, dt] = t.split('|'); return { id: 'PA-' + id, ep, rel, pts: +pts, fim: dt ? full(dt) : null, inicial: +id <= 162 }; });
+  const pontos = (filtro, data) => { let t = 0, f = 0; for (const i of itens) if (filtro(i)) { t += i.pts; if (i.fim && i.fim <= data) f += i.pts; } return { t, f }; };
+  const sprint1 = '2026-05-04';
+  const feitosAteInforme = pontos(() => true, D.ultimoInforme).f;
+  const velDU = feitosAteInforme / (nDU(D.ultimoInforme) - nDU(sprint1) + 1); // pontos por dia útil
+
+  // Avanço real (tabela 17), interpolado entre os informes semanais
+  const serie = {};
+  for (const a in D.avanco) {
+    const r = D.avanco[a]; const pts = [[nDU(full(r.s)) - 1, 0]];
+    for (const t of r.p.split(' ').filter(Boolean)) { const [md, v] = t.split(':'); pts.push([nDU(full(md)), +v]); }
+    if (r.e) pts.push([nDU(full(r.e)), 100]);
+    pts.sort((x, y) => x[0] - y[0]);
+    serie[a] = { ini: full(r.s), fim: r.e ? full(r.e) : null, pts };
+  }
+  // A58 e A59: avanço medido em pontos da release
+  const pctRelease = (rel, data) => { const p = pontos(i => i.rel === rel, data); return p.t ? p.f / p.t : 0; };
+  const realBruto = (a, data) => {
+    if (a === 'A58') return data < '2026-08-10' ? 0 : pctRelease('R2', data);
+    if (a === 'A59') return 0;
+    const s = serie[a]; if (!s) return 0;
+    const c = nDU(data); let prev = s.pts[0];
+    if (c <= prev[0]) return 0;
+    for (const q of s.pts) { if (q[0] >= c) { if (q[0] === prev[0]) return q[1] / 100; return (prev[1] + (q[1] - prev[1]) * (c - prev[0]) / (q[0] - prev[0])) / 100; } prev = q; }
+    return prev[1] / 100;
+  };
+  const inicioReal = a => a === 'A58' ? '2026-08-10' : serie[a]?.ini || null;
+  const fimReal = a => serie[a]?.fim || null;
+
+  // Previsão a partir da data de status, com o avanço do último informe
+  const cS = nDU(D.dataStatus);
+  const p0 = {}, FS = {}, FF = {}, metodo = {};
+  for (const a of ordem) {
+    const p = realBruto(a, D.ultimoInforme); p0[a] = p;
+    if (p >= 1) { FS[a] = nDU(inicioReal(a)) - 1; FF[a] = nDU(fimReal(a) || D.ultimoInforme); metodo[a] = 'concluída'; continue; }
+    let resto;
+    if (a === 'A58' || a === 'A59') {
+      const rel = a === 'A58' ? 'R2' : 'R3';
+      const pr = pontos(i => i.rel === rel, D.ultimoInforme);
+      resto = Math.ceil((pr.t - pr.f) / velDU);
+      metodo[a] = `${pr.t - pr.f} pontos restantes ÷ ${(velDU * 10).toFixed(1)} pontos por sprint`;
+    } else { resto = Math.ceil(dur[a] * (1 - p)); metodo[a] = p > 0 ? `duração PERT × (1 − ${Math.round(p * 100)}%)` : 'duração PERT'; }
+    if (p > 0) { FS[a] = nDU(inicioReal(a)) - 1; FF[a] = cS + resto; }
+    else {
+      let es = cS;
+      for (const d of preds[a]) es = Math.max(es, d.t === 'TI' ? FF[d.p] + d.l : FS[d.p] + d.l);
+      FS[a] = es; FF[a] = es + resto;
+    }
+  }
+
+  const pctPlan = (a, data) => clamp((nDU(data) - ES[a]) / dur[a]);
+  const pctReal = (a, data) => {
+    if (data <= D.dataStatus) return realBruto(a, data <= D.ultimoInforme ? data : D.ultimoInforme);
+    const c = nDU(data);
+    if (p0[a] >= 1) return 1;
+    if (p0[a] > 0) return clamp(p0[a] + (1 - p0[a]) * (c - cS) / Math.max(1, FF[a] - cS));
+    return clamp((c - FS[a]) / Math.max(1, FF[a] - FS[a]));
+  };
+
+  // Épicos (módulos digitais)
+  const EPREL = { EP01: 'R1', EP02: 'R1', EP03: 'R2', EP04: 'R2', EP05: 'R3' };
+  const epicoPlan = (ep, data) => { const r = D.releases[EPREL[ep]]; return clamp((nDU(data) - nDU(r.ini) + 1) / (nDU(r.plan) - nDU(r.ini) + 1)); };
+  const epicoReal = (ep, data) => {
+    if (data <= D.dataStatus) { const p = pontos(i => i.ep === ep, data <= D.ultimoInforme ? data : D.ultimoInforme); return p.t ? p.f / p.t : 0; }
+    const p = pontos(i => i.ep === ep, D.ultimoInforme); const base = p.t ? p.f / p.t : 0;
+    if (base >= 1) return 1;
+    const rels = [...new Set(itens.filter(i => i.ep === ep && !i.fim).map(i => i.rel))];
+    const fimEp = Math.max(...rels.map(r => FF[D.releases[r].atv] ?? cS));
+    return clamp(base + (1 - base) * (nDU(data) - cS) / Math.max(1, fimEp - cS));
+  };
+  const epicoPontos = (ep, data) => pontos(i => i.ep === ep, data <= D.ultimoInforme ? data : D.ultimoInforme);
+
+  return { D, du, nDU, dataDU, dur, ES, EF, LS, critica, FS, FF, p0, metodo, pctPlan, pctReal, epicoPlan, epicoReal, epicoPontos, inicioReal, fimReal, velDU, itens, cS };
+}
+if (typeof module !== 'undefined') module.exports = { DADOS, criarMotor };
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+{
+const M = criarMotor(DADOS);
+const D = M.D;
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const br = s => s ? s.slice(8,10)+'/'+s.slice(5,7)+'/'+s.slice(0,4) : '—';
+const brc = s => s ? s.slice(8,10)+'/'+s.slice(5,7) : '—';
+const pc = x => Math.round(x*100)+'%';
+const reais = v => 'R$ '+v.toLocaleString('pt-BR');
+const dPlus = (s,n) => { const d=new Date(s+'T12:00:00Z'); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10); };
+const dDiff = (a,b) => Math.round((new Date(b+'T12:00:00Z')-new Date(a+'T12:00:00Z'))/864e5);
+
+// ---------- estado ----------
+let modo = 'real', data = D.dataStatus, sel = null, todosRotulos = false;
+
+// ---------- KPIs fixos ----------
+const fimBase = M.dataDU(M.EF.A56), fimPrev = M.dataDU(M.FF.A56), duCt = M.nDU(D.dataContratual);
+const atraso = M.FF.A56 - duCt;
+$('#kpis').innerHTML = `
+  <div class="kpi"><span>Término previsto</span><b class="${atraso>0?'bad':''}">${br(fimPrev)}</b></div>
+  <div class="kpi"><span>Contratual</span><b>${br(D.dataContratual)}</b></div>
+  <div class="kpi"><span>${atraso>0?'Atraso':'Folga'} previsto</span><b class="${atraso>0?'bad':''}">${Math.abs(atraso)} dias úteis</b></div>
+  <div class="kpi"><span>Custo do atraso</span><b class="${atraso>0?'bad':''}">${atraso>0?reais(atraso*D.custoAtrasoDU):'—'}</b></div>`;
+
+// ---------- elementos e progresso ----------
+const FORA = /^(Fabricar:|Fabricar e entregar|Transportar)/;
+const EL = D.elementos.map(r => ({ id:r[0], nome:r[1], tipo:r[2], x:r[3], y:r[4], z:r[5], w:r[6], l:r[7], h:r[8], vt:r[9], ids:r[10]?r[10].split(';'):[] }));
+const pctA = (a, m, d) => m==='plan' ? M.pctPlan(a,d) : M.pctReal(a,d);
+const media = (acts, m, d) => { let s=0,w=0; for (const a of acts){ s+=pctA(a,m,d)*M.dur[a]; w+=M.dur[a]; } return w? s/w : 0; };
+function prog(e, m, d) {
+  if (e.vt==='ATIVIDADE') {
+    const fora = e.ids.filter(a => FORA.test(D.atividades[a][0])), loc = e.ids.filter(a => !fora.includes(a));
+    return { total: media(e.ids,m,d), obra: media(loc,m,d), fora: fora.length? media(fora,m,d):null, foraAtv: fora };
+  }
+  if (e.vt==='EPICO') { const v = m==='plan'? M.epicoPlan(e.ids[0],d) : M.epicoReal(e.ids[0],d); return { total:v, obra:v }; }
+  if (e.vt==='RELEASE') { const v = ['A57','A58','A59'].reduce((s,a)=>s+pctA(a,m,d),0)/3; return { total:v, obra:v }; }
+  return { total:1, obra:1 };
+}
+function situacao(e, d) {
+  if (e.vt==='NENHUM') return 'existente';
+  const p = prog(e, modo, d).total;
+  if (p >= 0.999) return 'concluido';
+  if (modo==='real') {
+    const pl = prog(e,'plan',d).total;
+    if (pl - p > 0.03) return 'atrasado';
+  }
+  return p > 0.001 ? 'andamento' : 'nao';
+}
+const COR = { nao:'#9a9a94', andamento:'#ffd500', atrasado:'#e8452c', concluido:'#2e9e5b' };
+const TXT = { nao:'não iniciado', andamento:'em andamento', atrasado:'atrás do plano', concluido:'concluído', existente:'existente' };
+
+// ---------- cena ----------
+const view = $('#view');
+const renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true });
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+view.prepend(renderer.domElement);
+const lblR = new CSS2DRenderer(); lblR.domElement.style.cssText='position:absolute;inset:0;pointer-events:none';
+view.appendChild(lblR.domElement);
+const scene = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(40, 1, 0.1, 2000);
+const ctl = new OrbitControls(cam, renderer.domElement);
+ctl.enableDamping = true; ctl.maxPolarAngle = Math.PI*0.495; ctl.minDistance = 12; ctl.maxDistance = 520;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8a80, 1.3));
+const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+sun.position.set(-80,150,110); sun.castShadow = true; sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-120,right:120,top:80,bottom:-80,near:10,far:400}); sun.shadow.bias=-0.0004;
+scene.add(sun);
+
+const CX = 81, CY = 31;
+const mat = (c, o={}) => new THREE.MeshStandardMaterial({ color:c, roughness:o.r??0.75, metalness:o.m??0.05, transparent:o.t!=null, opacity:o.t??1, depthWrite:o.t==null||o.t>0.5, side:o.side??THREE.FrontSide, emissive:o.e??0x000000, emissiveIntensity:o.ei??1 });
+const MT = {
+  conc: mat(0xcfcfc8), concD: mat(0xa9a9a2), asf: mat(0xb8b8b0), steel: mat(0x8d939b,{m:0.5,r:0.45}), graf: mat(0x3a3d42,{m:0.3,r:0.5}),
+  yel: mat(0xffd500,{r:0.5}), red: mat(0xc8312a,{r:0.5}), wht: mat(0xf1f1ec,{r:0.55}), glass: mat(0x9fc6d6,{t:0.28,r:0.1,m:0.1}),
+  orng: mat(0xf07c1a,{r:0.45}), blue: mat(0x2f5fd0,{r:0.5}), dark: mat(0x22252a,{r:0.6}), wood: mat(0xb98a55),
+  shell: mat(0xdcdcd6,{t:0.10,side:THREE.DoubleSide}), roof: mat(0xbfc3c6,{t:0.35,side:THREE.DoubleSide}),
+  old: mat(0x7f8a96,{r:0.6}), cyan: mat(0x22b8cf,{e:0x0e5f6b,ei:0.6,r:0.3}), scr: mat(0x22b8cf,{e:0x22b8cf,ei:0.8}),
+};
+// caixa em coordenadas locais: canto mínimo (x, chão y, z) e tamanho
+const box = (g, x,y,z, sx,sy,sz, m) => { const o = new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz), m); o.position.set(x+sx/2,y+sy/2,z+sz/2); g.add(o); return o; };
+const cyl = (g, x,y,z, r,h, m, eixo='y', seg=20) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,seg), m); o.position.set(x,y,z); if(eixo==='x') o.rotation.z=Math.PI/2; if(eixo==='z') o.rotation.x=Math.PI/2; g.add(o); return o; };
+function robo(g, x, z, s=1, m=MT.orng) {
+  const r = new THREE.Group(); r.position.set(x,0,z); r.scale.setScalar(s); g.add(r);
+  cyl(r,0,0.25,0,0.55,0.5,MT.graf); cyl(r,0,0.8,0,0.35,0.6,m);
+  const a = box(r,-0.2,1.0,-0.2,0.4,1.9,0.4,m); a.rotation.z = 0.35;
+  const b = box(r,-0.15,2.6,-0.15,1.6,0.32,0.32,m); b.position.x = 0.2; b.rotation.z = -0.25;
+  cyl(r,1.3,2.35,0,0.12,0.5,MT.graf); return r;
+}
+function parachoque(g, x,y,z, m=MT.graf, s=1) {
+  const sh = new THREE.Shape(); const R=1.0*s, t=0.12*s, a0=-0.7, a1=0.7;
+  sh.absarc(0,0,R,a0,a1,false); sh.absarc(0,0,R-t,a1,a0,true);
+  const o = new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:0.45*s,bevelEnabled:false,curveSegments:16}), m);
+  o.position.set(x-R*0.85,y,z); o.rotation.y=Math.PI/2; g.add(o); return o;
+}
+function galpao(g, e) {
+  box(g,0,-0.06,0,e.w,0.06,e.l,MT.conc);
+  for (let x=0;x<=e.w+0.1;x+=18) for (const z of [0,e.l-0.5]) box(g,x-0.25,0,z,0.5,e.h,0.5,MT.steel);
+  box(g,0,0,0,e.w,1.2,0.2,MT.concD); box(g,0,0,e.l-0.2,e.w,1.2,0.2,MT.concD);
+  box(g,0,0,0,0.2,1.2,e.l,MT.concD); box(g,e.w-0.2,0,0,0.2,1.2,e.l,MT.concD);
+  box(g,0,1.2,0,e.w,e.h-1.2,0.05,MT.shell); box(g,0,1.2,e.l-0.05,e.w,e.h-1.2,0.05,MT.shell);
+  box(g,0,1.2,0,0.05,e.h-1.2,e.l,MT.shell); box(g,e.w-0.05,1.2,0,0.05,e.h-1.2,e.l,MT.shell);
+  for (let x=0;x<=e.w+0.1;x+=18) box(g,x-0.15,e.h-0.6,0,0.3,0.6,e.l,MT.steel);
+  box(g,0,e.h-0.6,0,e.w,0.25,0.25,MT.steel); box(g,0,e.h-0.6,e.l-0.25,e.w,0.25,0.25,MT.steel);
+}
+// cada construtor devolve as peças com o limiar de progresso em que aparecem
+const BUILD = {
+  EL01(g,e){ box(g,0,0,0,e.w,e.h,e.l,MT.asf); },
+  EL02(g,e){ galpao(g,e); const r=new THREE.Group(); g.add(r); box(r,0,e.h,0,e.w,0.12,e.l,MT.roof); g.userData.roof=r; },
+  EL03(g,e){ for(let i=0;i<9;i++) box(g,2+i*16.4,0,0.5,11,e.h*(i%3?0.8:1),e.l-1,MT.old); box(g,0,0.9,e.l/2-0.6,e.w,0.25,1.2,MT.graf); },
+  EL04(g,e){ return {modo:'x', pecas:[ box(g,0,0,0,e.w,e.h,0.12,MT.wht), ...Array.from({length:30},(_,i)=>box(g,i*e.w/29,0,0.12,0.15,e.h,0.15,MT.yel)) ]}; },
+  EL05(g,e){ return {modo:'y', pecas:[ box(g,2,0,0.5,42,e.h,9,MT.concD), box(g,48.1,0,1,55,e.h,8,MT.concD), box(g,107.2,0,1.5,29,e.h,7,MT.concD) ]}; },
+  EL06(g,e){ box(g,0,0,0,e.w,e.h,e.l,MT.conc); for(const z of [2,e.l-2.4]) box(g,0,e.h,z,e.w,0.02,0.4,MT.dark); for(let x=10;x<e.w;x+=20) box(g,x,e.h,0,0.25,0.02,e.l,MT.yel); return {modo:'y'}; },
+  EL07(g,e){ const p=[box(g,0,0,0,e.w,0.25,e.l,mat(0xf1f1ec,{t:0.18,side:THREE.DoubleSide}))]; for(let x=12;x<e.w;x+=22){ p.push(box(g,x,0.25,e.l/2-1.5,3,1.2,3,MT.steel)); p.push(cyl(g,x+1.5,1.8,e.l/2,1.1,0.6,MT.graf)); } for(let x=6;x<e.w;x+=12) p.push(box(g,x,-0.5,4,4,0.12,0.5,MT.wht), box(g,x,-0.5,e.l-4,4,0.12,0.5,MT.wht)); return {modo:'seq',pecas:p}; },
+  EL08(g,e){ cyl(g,e.w/2,0.2,0.2,0.2,e.w,MT.red,'x',10); for(let x=3;x<e.w;x+=6) cyl(g,x,-0.6,0.2,0.07,1.2,MT.red,'y',8); return {modo:'x'}; },
+  EL09(g,e){ const p=[]; p.push(box(g,0,0,0.5,e.w,1.2,e.l-1,MT.graf));
+    p.push(box(g,1,1.2,1,4,e.h-1.4,e.l-2,MT.steel)); p.push(box(g,17,1.2,1,4.5,e.h-1.4,e.l-2,MT.steel)); p.push(box(g,9,1.2,1.5,3.5,e.h-2.2,e.l-3,MT.steel));
+    for(const y of [2.4,e.h-1.3]) for(const z of [1.6,e.l-1.6]) p.push(cyl(g,11,y,z,0.35,16,MT.steel,'x',12));
+    const grd=mat(0xffd500,{t:0.4}); p.push(box(g,0.6,1.2,0.3,21.5,e.h-1.8,0.08,grd)); p.push(box(g,0.6,1.2,e.l-0.4,21.5,e.h-1.8,0.08,grd)); p.push(box(g,0.6,e.h-0.7,0.3,21.5,0.15,e.l-0.6,MT.yel));
+    p.push(box(g,21.5,1.2,2.5,17,2.2,4,MT.graf)); p.push(cyl(g,32,3.0,e.l/2,0.9,18,MT.steel,'x')); p.push(box(g,34,4.0,3,3,2.2,3,MT.yel)); p.push(box(g,38,0,0.2,3.5,2.5,2,MT.wht));
+    return {modo:'seq',pecas:p}; },
+  EL10(g,e){ const p=[]; p.push(box(g,0,0,0,e.w,0.4,e.l,MT.graf));
+    for(let i=0;i<5;i++) p.push(box(g,1+i*10.8,0.4,0,0.3,e.h-0.4,e.l,MT.wht));
+    p.push(box(g,0,0.4,0,e.w,e.h-1.4,0.08,MT.glass)); p.push(box(g,0,0.4,e.l-0.08,e.w,e.h-1.4,0.08,MT.glass));
+    p.push(box(g,0,e.h-1,0,e.w,1,e.l,MT.wht));
+    for(let i=0;i<4;i++){ p.push(robo(g,6+i*13,1.6,0.9)); p.push(robo(g,9+i*13,e.l-1.6,0.9)); }
+    p.push(box(g,3,e.h,2,e.w-6,1.2,e.l-4,MT.steel)); for(let x=8;x<e.w;x+=15) p.push(cyl(g,x,e.h+2.2,e.l/2,0.6,2,MT.steel));
+    return {modo:'seq',pecas:p}; },
+  EL11(g,e){ const p=[]; for(let x=0;x<=e.w;x+=7.3) for(const z of [0.5,e.l-0.5]) p.push(box(g,x-0.15,0,z-0.15,0.3,e.h,0.3,MT.steel));
+    p.push(box(g,0,e.h-0.35,0.3,e.w,0.35,0.4,MT.graf)); p.push(box(g,0,e.h-0.35,e.l-0.7,e.w,0.35,0.4,MT.graf));
+    for(let x=2;x<e.w;x+=3.2) for(const z of [0.5,e.l-0.5]){ p.push(box(g,x,e.h-1.6,z-0.04,0.08,1.25,0.08,MT.steel)); p.push(parachoque(g,x+0.85,e.h-2.1,z-0.22,MT.dark,0.85)); }
+    p.push(robo(g,6,e.l/2,1.1)); p.push(robo(g,20,e.l/2,1.1)); return {modo:'seq',pecas:p}; },
+  EL12(g,e){ for(let x=0;x<=e.w;x+=2.5) box(g,x,0,0,0.08,e.h,0.08,MT.yel); box(g,0,0.2,0,e.w,e.h-0.2,0.04,mat(0xffd500,{t:0.35})); box(g,0,e.h-0.08,0,e.w,0.08,0.08,MT.yel); return {modo:'x'}; },
+  EL13(g,e){ const p=[box(g,0,0,0,e.w,0.3,e.l,MT.concD)]; p.push(box(g,0.5,0.3,0.6,5,2.6,5.5,MT.wht)); for(let i=0;i<3;i++) p.push(cyl(g,1.5+i*1.6,3.3,3.3,0.6,0.25,MT.graf));
+    p.push(cyl(g,7.5,2.5,2,1.1,4.4,MT.steel)); p.push(cyl(g,7.5,2.5,5,1.1,4.4,MT.steel)); p.push(cyl(g,3,2.2,10.5,2.4,3.8,MT.conc)); p.push(cyl(g,8,3,10.5,1.2,5.4,MT.blue)); p.push(box(g,-2,4.2,2,2.2,0.3,0.3,MT.blue)); return {modo:'seq',pecas:p}; },
+  EL14(g,e){ const p=[box(g,0,0,0,e.w,0.25,e.l,MT.concD)]; p.push(box(g,0,0.25,0,e.w,e.h-0.25,0.2,MT.wht), box(g,0,0.25,0,0.2,e.h-0.25,e.l,MT.wht), box(g,e.w-0.2,0.25,0,0.2,e.h-0.25,e.l,MT.wht));
+    for(let i=0;i<6;i++) p.push(box(g,0.8+i*1.4,0.25,1,1.2,2.3,0.8,MT.graf)); p.push(box(g,3,0.25,4.5,3,2,2,MT.steel)); p.push(box(g,0,e.h,0,e.w,0.2,e.l,MT.wht)); return {modo:'seq',pecas:p}; },
+  EL15(g,e){ box(g,0,0,0,e.w,0.12,e.l,MT.steel); box(g,0,0.12,0.15,e.w,0.18,0.3,MT.blue); for(let x=6;x<e.w;x+=12) box(g,x,0.3,0.3,0.06,1,0.06,MT.steel); return {modo:'x'}; },
+  EL16(g,e){ const p=[box(g,0,0,0,e.w,0.2,e.l,MT.concD), box(g,0,0.2,0,e.w,e.h-0.2,0.15,MT.wht), box(g,0,0.2,0,0.15,e.h-0.2,e.l,MT.wht)];
+    p.push(box(g,e.w-0.15,0.2,0,0.15,e.h-0.2,e.l,MT.glass), box(g,0,0.2,e.l-0.15,e.w,e.h-0.2,0.15,MT.glass), box(g,0,e.h,0,e.w,0.18,e.l,MT.wht));
+    for(let i=0;i<4;i++) p.push(box(g,1+i*2,1.2,0.25,1.6,0.9,0.06,MT.scr)); return {modo:'seq',pecas:p}; },
+  EL22(g,e){ return sala(g,e,()=>{ const q=[]; for(let i=0;i<3;i++) for(let j=0;j<2;j++) q.push(box(g,2+i*3.2,0.2,1.3+j*2.2,2.2,0.75,0.8,MT.wood)); q.push(box(g,e.w-0.3,0.9,1,0.08,1.4,e.l-2,MT.scr)); return q; }); },
+  EL23(g,e){ return sala(g,e,()=>{ const q=[]; for(let i=0;i<4;i++) q.push(box(g,1.2+i*2.6,0.2,1,0.9,2.6,e.l-2,MT.steel)); return q; }); },
+  EL24(g,e){ const p=[box(g,0,0,0,e.w,e.h,e.l,MT.conc)]; p.push(box(g,0.4,e.h,0.4,e.w-0.8,0.02,0.15,MT.yel), box(g,0.4,e.h,e.l-0.55,e.w-0.8,0.02,0.15,MT.yel));
+    p.push(box(g,1,e.h,2,6,1.8,0.5,MT.steel)); for(let i=0;i<4;i++) p.push(parachoque(g,4,e.h+0.2+i*0.42,1.9,MT.dark,1.3));
+    p.push(box(g,1.5,e.h,7,5,0.9,3,MT.wht)); for(let i=0;i<3;i++) p.push(parachoque(g,4,e.h+0.9,7.3+i*0.9,MT.red,1.2));
+    return {modo:'seq',pecas:p}; },
+};
+function sala(g,e,interior){ const p=[box(g,0,0,0,e.w,0.2,e.l,MT.concD)]; p.push(box(g,0,0.2,0,e.w,e.h-0.2,0.15,MT.wht), box(g,0,0.2,0,0.15,e.h-0.2,e.l,MT.wht), box(g,e.w-0.15,0.2,0,0.15,e.h-0.2,e.l,MT.wht), box(g,0,0.2,e.l-0.15,e.w*0.4,e.h-0.2,0.15,MT.wht), box(g,e.w*0.6,0.2,e.l-0.15,e.w*0.4,e.h-0.2,0.15,MT.glass)); p.push(...interior()); p.push(box(g,0,e.h,0,e.w,0.15,e.l,mat(0xe8e8e2,{t:0.55}))); return {modo:'seq',pecas:p}; }
+function modulo(g,e){ box(g,0,0,0,e.w,0.25,e.l,MT.graf); box(g,0.2,0.25,0.2,e.w-0.4,e.h-0.25,e.l-0.4,MT.glass);
+  const f=box(g,0.5,0.25,0.5,e.w-1,e.h-0.5,e.l-1,MT.cyan); for(let y=1;y<e.h;y+=0.9) box(g,0.45,y,0.45,e.w-0.9,0.05,e.l-0.9,MT.dark);
+  return {modo:'fill',fill:f,altura:e.h-0.5}; }
+
+const objs = [];
+const picks = [];
+for (const e of EL) {
+  const g = new THREE.Group(); g.position.set(e.x-CX, e.z, e.y-CY); scene.add(g);
+  const corpo = new THREE.Group(); g.add(corpo);
+  const r = (e.tipo==='MODULO_DIGITAL' && e.vt==='EPICO' ? modulo(corpo,e) : BUILD[e.id](corpo,e)) || {};
+  if (r.modo==='y') corpo.userData.modo='y';
+  corpo.traverse(o=>{ if(o.isMesh){ o.castShadow = e.id!=='EL01' && e.id!=='EL02'; o.receiveShadow = true; o.userData.el=e.id; } });
+  let borda=null, lbl=null;
+  if (e.vt!=='NENHUM') {
+    const eg = new THREE.EdgesGeometry(new THREE.BoxGeometry(Math.max(e.w,0.6),Math.max(e.h,0.3),Math.max(e.l,0.6)));
+    borda = new THREE.LineSegments(eg, new THREE.LineDashedMaterial({ color:0x9a9a94, dashSize:0.8, gapSize:0.5 }));
+    borda.position.set(e.w/2, Math.max(e.h,0.3)/2, e.l/2); borda.computeLineDistances(); g.add(borda);
+    const hit = new THREE.Mesh(new THREE.BoxGeometry(Math.max(e.w,1.2),Math.max(e.h,1),Math.max(e.l,1.2)), new THREE.MeshBasicMaterial({visible:false}));
+    hit.position.copy(borda.position); hit.userData.el=e.id; g.add(hit); picks.push(hit);
+    const div = document.createElement('div'); div.className='lbl'; lbl = new CSS2DObject(div); lbl.position.set(e.w/2, Math.max(e.h,0.3)+1.2, e.l/2); g.add(lbl);
+  }
+  objs.push({ e, g, corpo, r, borda, lbl });
+}
+const roof = objs.find(o=>o.e.id==='EL02').corpo.userData.roof || objs.find(o=>o.e.id==='EL02').g.getObjectByProperty('type','Group');
+const roofGroup = objs.find(o=>o.e.id==='EL02').corpo.children.at(-1); roofGroup.visible = false;
+
+const CURTO = { EL04:'Tapume', EL05:'Bases', EL06:'Piso', EL07:'Cobertura e exaustão', EL08:'Rede de incêndio', EL09:'Injetora 3.200 t', EL10:'Cabine de pintura', EL11:'Transportador e robôs', EL12:'Proteções NR-12', EL13:'Utilidades', EL14:'Sala elétrica', EL15:'Rede industrial', EL16:'Sala de controle', EL17:'EP01 Coleta', EL18:'EP02 Painel', EL19:'EP03 Rastreabilidade', EL20:'EP04 Receitas', EL21:'EP05 Manutenção', EL22:'Treinamento', EL23:'Almoxarifado', EL24:'Doca e testes' };
+
+function aplicar(o, p, sit) {
+  const { r, corpo } = o; const v = Math.max(0, Math.min(1, p));
+  corpo.visible = v > 0.001;
+  if (r.modo==='x') corpo.scale.x = Math.max(v,0.001);
+  else if (corpo.userData.modo==='y' || r.modo==='y') corpo.scale.y = Math.max(v,0.001);
+  else if (r.modo==='seq') { const n=r.pecas.length; r.pecas.forEach((m,i)=> m.visible = v >= (i+0.5)/n || v>=0.999); }
+  else if (r.modo==='fill') { corpo.visible = true; r.fill.scale.y = Math.max(v,0.001); r.fill.position.y = 0.25 + r.altura*v/2; r.fill.visible = v>0.001; }
+  if (o.borda) { o.borda.material.color.set(COR[sit]||'#9a9a94'); o.borda.material.dashSize = sit==='nao'?0.8:100; o.borda.material.needsUpdate=true; o.borda.visible = sit!=='concluido' || sel===o.e.id; }
+}
+
+// ---------- atualização por data ----------
+function atualizar() {
+  for (const o of objs) {
+    if (o.e.vt==='NENHUM') continue;
+    const pr = prog(o.e, modo, data), sit = situacao(o.e, data);
+    aplicar(o, pr.obra, sit); o.sit = sit; o.pr = pr;
+    const foraTxt = pr.fora!=null && pr.obra<0.001 && pr.fora>0.001 && pr.fora<0.999 ? (o.e.ids.filter(a=>FORA.test(D.atividades[a][0])).some(a=>/^Transportar/.test(D.atividades[a][0]) && pctA(a,modo,data)>0) ? 'em transporte' : 'em fabricação') + ' '+pc(pr.fora) : '';
+    const mostrar = todosRotulos || sel===o.e.id || foraTxt || ((sit==='andamento' || sit==='atrasado') && o.e.vt==='ATIVIDADE');
+    o.lbl.visible = !!mostrar;
+    if (mostrar) { o.lbl.element.style.setProperty('--c', COR[sit]); o.lbl.element.innerHTML = `${esc(CURTO[o.e.id])} <b>${pc(pr.total)}</b>${foraTxt?`<br><small>${esc(foraTxt)}</small>`:''}`; }
+  }
+  $('#dateOut').innerHTML = `${br(data)}<small>${modo==='plan'?'linha de base':(data<=D.dataStatus?(data>D.ultimoInforme?'último informe: '+br(D.ultimoInforme):'realizado'):'previsão')}</small>`;
+  $('#slider').value = dDiff(D.dataInicio, data);
+  painel();
+}
+
+// ---------- painel ----------
+function barra(o) {
+  const real = prog(o.e, modo, data).total, plan = prog(o.e,'plan',data).total;
+  return `<button class="row${sel===o.e.id?' sel':''}" data-el="${o.e.id}"><span class="nm"><span class="dot" style="background:${COR[o.sit]}"></span>${esc(CURTO[o.e.id])}</span><span class="pc">${pc(real)}</span><span class="bar"><i style="width:${real*100}%;background:${COR[o.sit]}"></i>${modo==='real'?`<u style="left:calc(${plan*100}% - 1px)" title="planejado ${pc(plan)}"></u>`:''}</span></button>`;
+}
+function painel() {
+  const P = $('#panel');
+  if (!sel) {
+    const lst = objs.filter(o=>o.e.vt!=='NENHUM');
+    const n = lst.filter(o=>o.sit==='concluido').length, late = lst.filter(o=>o.sit==='atrasado').length;
+    P.innerHTML = `<h2>${n} de ${lst.length} elementos concluídos${modo==='real'&&late?`, ${late} atrás do plano`:''}</h2>
+      <p class="note">${modo==='real'?'Barra = avanço real (ou previsto depois da data de status); traço preto = planejado na mesma data.':'Avanço pela linha de base (PERT).'} Clique para ver as atividades.</p>
+      <h3>Obra e equipamentos</h3><div class="rows">${lst.filter(o=>o.e.vt==='ATIVIDADE').map(barra).join('')}</div>
+      <h3>Sistemas digitais (frente ágil)</h3><div class="rows">${lst.filter(o=>o.e.vt!=='ATIVIDADE').map(barra).join('')}</div>
+      <h3>Como os números são calculados</h3>
+      <p class="note">Linha de base: rede da tabela 08 com duração PERT (O+4M+P)/6 arredondada e o calendário da tabela 11. Real: tabela 17, interpolada entre informes; o último informe é de ${br(D.ultimoInforme)} — a quinzena de campo (03 a 13/11) entra quando o grupo lançar os boletins. Previsão: o que falta de cada atividade, a partir de ${br(D.dataStatus)}, respeitando a rede; releases pela velocidade real (${(M.velDU*10).toFixed(1)} pontos por sprint). Avanço do elemento: média das atividades ligadas, ponderada pela duração. Módulos: pontos concluídos ÷ pontos do épico (tabela 14).</p>`;
+    return;
+  }
+  const o = objs.find(x=>x.e.id===sel), e = o.e;
+  let corpo = '';
+  if (e.vt==='ATIVIDADE') corpo = e.ids.map(a=>{
+    const nm=D.atividades[a][0], ir=M.inicioReal(a), fr=M.fimReal(a), dv=M.FF[a]-M.EF[a];
+    return `<div class="act"><b>${a}</b> ${esc(nm)}${M.critica(a)?'<span class="tag" style="color:var(--red)">caminho crítico</span>':''}${FORA.test(nm)?'<span class="tag" style="color:var(--mute)">fora do canteiro</span>':''}
+      <div class="meta"><span>Planejado</span><span>${brc(M.dataDU(M.ES[a]+1))} – ${br(M.dataDU(M.EF[a]))} · ${M.dur[a]} du</span>
+      <span>Real</span><span>${ir?brc(ir):'não iniciada'}${fr?' – '+br(fr):''}</span>
+      ${fr?'':`<span>Previsto</span><span>${br(M.dataDU(M.FF[a]))} <b style="color:${dv>0?'var(--red)':'var(--grn)'}">${dv>0?'+':''}${dv} du</b></span>`}
+      <span>Nesta data</span><span>real ${pc(pctA(a,'real',data))} · plan. ${pc(M.pctPlan(a,data))}</span></div></div>`; }).join('');
+  else if (e.vt==='EPICO') { const ep=e.ids[0], p=M.epicoPontos(ep,data); const it=M.itens.filter(i=>i.ep===ep);
+    corpo = `<div class="act"><b>${ep}</b> ${esc(e.nome.replace('Módulo: ',''))}<div class="meta"><span>Pontos</span><span>${p.f} de ${p.t} concluídos</span><span>Itens</span><span>${it.filter(i=>i.fim&&i.fim<=data).length} de ${it.length}</span><span>Fora do plano inicial</span><span>${it.filter(i=>!i.inicial).length} itens (defeitos, pedidos diretos, mudanças)</span><span>Nesta data</span><span>real ${pc(M.epicoReal(ep,data))} · plan. ${pc(M.epicoPlan(ep,data))}</span></div></div>`; }
+  else corpo = ['R1','R2','R3'].map(r=>{ const R=D.releases[r], a=R.atv; return `<div class="act"><b>${r}</b> ${a} · ${esc(D.atividades[a][0])}<div class="meta"><span>Planejada</span><span>${br(R.plan)}</span><span>${R.real?'Entregue':'Prevista'}</span><span>${br(R.real||M.dataDU(M.FF[a]))}</span>${R.real?'':`<span>Método</span><span>${esc(M.metodo[a])}</span>`}</div></div>`; }).join('');
+  const pr = prog(e,modo,data);
+  P.innerHTML = `<button class="back" id="back">← todos os elementos</button>
+    <h2>${esc(e.nome)}</h2><p class="note">${e.id} · ${esc(e.tipo.replace('_',' ').toLowerCase())} · <span style="color:${COR[o.sit]}">●</span> ${TXT[o.sit]} · ${pc(pr.total)}${pr.fora!=null?` · no canteiro ${pc(pr.obra)}, fora ${pc(pr.fora)}`:''}</p>
+    <p class="note">Posição (${e.x}; ${e.y}; ${e.z}) m · ${e.w} × ${e.l} × ${e.h} m · ligado a ${esc(e.ids.join(', '))}</p>${corpo}`;
+  $('#back').onclick = () => selecionar(null);
+}
+$('#panel').addEventListener('click', ev => { const b = ev.target.closest('[data-el]'); if (b) selecionar(b.dataset.el, true); });
+
+// ---------- seleção e câmera ----------
+let voo = null;
+function voar(pos, alvo) { if (andar) sairAndar(); if (matchMedia('(prefers-reduced-motion: reduce)').matches) { cam.position.copy(pos); ctl.target.copy(alvo); return; } voo = { p0:cam.position.clone(), t0:ctl.target.clone(), p1:pos, t1:alvo, k:0 }; }
+function selecionar(id, mover) {
+  sel = id; atualizar();
+  if (id && mover) { const o = objs.find(x=>x.e.id===id), e=o.e; const c = new THREE.Vector3(e.x+e.w/2-CX, e.z+e.h/2, e.y+e.l/2-CY); const r = Math.max(14, Math.min(90, Math.max(e.w,e.l)*0.9)); voar(c.clone().add(new THREE.Vector3(-r*0.35, r*0.55, r*0.9)), c); }
+}
+const CAMS = { iso:[[-75,95,150],[0,0,8]], linha:[[-38,24,50],[2,2,14]], planta:[[0,240,0.1],[0,0,0]] };
+document.querySelectorAll('[data-cam]').forEach(b => b.onclick = () => { const [p,t]=CAMS[b.dataset.cam]; voar(new THREE.Vector3(...p), new THREE.Vector3(...t)); });
+cam.position.set(...CAMS.iso[0]); ctl.target.set(...CAMS.iso[1]);
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(); let down=null;
+renderer.domElement.addEventListener('pointerdown', ev => down=[ev.clientX,ev.clientY]);
+renderer.domElement.addEventListener('pointerup', ev => {
+  if (!down || Math.hypot(ev.clientX-down[0], ev.clientY-down[1]) > 5) return;
+  const b = renderer.domElement.getBoundingClientRect(); ptr.set((ev.clientX-b.left)/b.width*2-1, -(ev.clientY-b.top)/b.height*2+1);
+  ray.setFromCamera(ptr, cam); const h = ray.intersectObjects(picks, false);
+  const vis = h.filter(x => x.object.parent.visible);
+  selecionar(vis.length ? vis[0].object.userData.el : null, false);
+});
+$('#tRoof').onclick = ev => { roofGroup.visible = !roofGroup.visible; ev.currentTarget.setAttribute('aria-pressed', roofGroup.visible); };
+$('#tLbl').onclick = ev => { todosRotulos = !todosRotulos; ev.currentTarget.setAttribute('aria-pressed', todosRotulos); atualizar(); };
+
+// ---------- régua de datas ----------
+const fimRegua = dPlus([fimBase,fimPrev,D.dataContratual].sort().at(-1), 20);
+const N = dDiff(D.dataInicio, fimRegua);
+$('#slider').max = N;
+const marcas = [[D.dataStatus,'Status '+brc(D.dataStatus),'st',''],[D.dataContratual,'Contratual '+brc(D.dataContratual),'ct',fimPrev>=D.dataContratual?'L':'R'],[fimPrev,'Previsto '+brc(fimPrev),'',fimPrev>=D.dataContratual?'R':'L']];
+for (const [m,nome,a] of D.marcos) marcas.push([M.dataDU(M.EF[a]), m, '', 'r2']);
+$('#marks').innerHTML = marcas.map(([d,t,c,r]) => `<span class="mk ${c} ${r}" style="left:${dDiff(D.dataInicio,d)/N*100}%" title="${esc(t)} · ${br(d)}">${esc(t)}</span>`).join('');
+$('#slider').oninput = ev => { data = dPlus(D.dataInicio, +ev.target.value); atualizar(); };
+const setModo = m => { modo = m; $('#mPlan').setAttribute('aria-pressed', m==='plan'); $('#mReal').setAttribute('aria-pressed', m==='real'); atualizar(); };
+$('#mPlan').onclick = () => setModo('plan'); $('#mReal').onclick = () => setModo('real');
+let timer = null;
+$('#play').onclick = ev => {
+  if (timer) { clearInterval(timer); timer=null; ev.currentTarget.textContent='▶ Reproduzir'; return; }
+  if (dDiff(data, fimRegua) < 10) data = D.dataInicio;
+  ev.currentTarget.textContent = '❚❚ Pausar';
+  timer = setInterval(() => { data = dPlus(data, 7); if (data >= fimRegua) { data = fimRegua; clearInterval(timer); timer=null; $('#play').textContent='▶ Reproduzir'; } atualizar(); }, 140);
+};
+addEventListener('keydown', ev => { if (ev.target.tagName==='INPUT' || andar) return; if (ev.key==='ArrowRight'||ev.key==='ArrowLeft') { data = dPlus(data, ev.key==='ArrowRight'?7:-7); if (data<D.dataInicio) data=D.dataInicio; if (data>fimRegua) data=fimRegua; atualizar(); } });
+
+
+// ---------- modo caminhar (primeira pessoa) ----------
+let andar = false, yaw = 0, pitch = 0, olhando = null;
+const tecla = {}, relogio = new THREE.Clock();
+const LIM = { x0:-CX-12, x1:192-15-CX-3, z0:-CY-12, z1:92-15-CY-3 };
+function entrarAndar() {
+  andar = true; voo = null; ctl.enabled = false;
+  // entra pelo corredor entre a linha de painéis e a sala de controle, olhando para a linha nova
+  cam.position.set(-CX-4, 1.7, 22-CY); yaw = -Math.PI/2 + 0.25; pitch = -0.05;
+  cam.rotation.order = 'YXZ'; cam.fov = 60; cam.updateProjectionMatrix();
+  $('#tWalk').setAttribute('aria-pressed', true); $('#walkHelp').hidden = false; $('#pad').hidden = false;
+}
+function sairAndar() {
+  andar = false; ctl.enabled = true; cam.fov = 40; cam.updateProjectionMatrix();
+  const f = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+  ctl.target.copy(cam.position).addScaledVector(f, 20); ctl.target.y = Math.max(0, cam.position.y - 2);
+  $('#tWalk').setAttribute('aria-pressed', false); $('#walkHelp').hidden = true; $('#pad').hidden = true;
+  for (const k in tecla) tecla[k] = false;
+}
+$('#tWalk').onclick = () => andar ? sairAndar() : entrarAndar();
+const MAPA = { KeyW:'fwd', ArrowUp:'fwd', KeyS:'back', ArrowDown:'back', KeyA:'left', ArrowLeft:'left', KeyD:'right', ArrowRight:'right', KeyR:'up', PageUp:'up', KeyF:'down', PageDown:'down' };
+addEventListener('keydown', ev => {
+  if (!andar || ev.target.tagName==='INPUT') return;
+  if (ev.key==='Escape') { sairAndar(); return; }
+  if (ev.key==='Shift') tecla.run = true;
+  const k = MAPA[ev.code]; if (k) { tecla[k] = true; ev.preventDefault(); }
+});
+addEventListener('keyup', ev => { if (ev.key==='Shift') tecla.run = false; const k = MAPA[ev.code]; if (k) tecla[k] = false; });
+addEventListener('blur', () => { for (const k in tecla) tecla[k] = false; });
+document.querySelectorAll('#pad [data-k]').forEach(b => {
+  const k = b.dataset.k;
+  b.addEventListener('pointerdown', ev => { ev.preventDefault(); b.setPointerCapture(ev.pointerId); tecla[k] = true; });
+  for (const t of ['pointerup','pointercancel','lostpointercapture']) b.addEventListener(t, () => tecla[k] = false);
+});
+renderer.domElement.addEventListener('pointerdown', ev => { if (andar) olhando = [ev.clientX, ev.clientY]; });
+addEventListener('pointermove', ev => {
+  if (!andar || !olhando) return;
+  yaw -= (ev.clientX - olhando[0]) * 0.004; pitch -= (ev.clientY - olhando[1]) * 0.004;
+  pitch = Math.max(-1.45, Math.min(1.45, pitch)); olhando = [ev.clientX, ev.clientY];
+});
+addEventListener('pointerup', () => olhando = null);
+function passo(dt) {
+  const v = (tecla.run ? 16 : 6) * dt;
+  const f = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw)), r = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+  if (tecla.fwd) cam.position.addScaledVector(f, v);
+  if (tecla.back) cam.position.addScaledVector(f, -v);
+  if (tecla.right) cam.position.addScaledVector(r, v);
+  if (tecla.left) cam.position.addScaledVector(r, -v);
+  if (tecla.up) cam.position.y += v * 0.6;
+  if (tecla.down) cam.position.y -= v * 0.6;
+  cam.position.x = Math.max(LIM.x0, Math.min(LIM.x1, cam.position.x));
+  cam.position.z = Math.max(LIM.z0, Math.min(LIM.z1, cam.position.z));
+  cam.position.y = Math.max(1.7, Math.min(30, cam.position.y));
+  cam.rotation.set(pitch, yaw, 0, 'YXZ');
+}
+// ---------- laço ----------
+function tamanho() { const w=view.clientWidth, h=view.clientHeight; renderer.setSize(w,h); lblR.setSize(w,h); cam.aspect=w/h; cam.updateProjectionMatrix(); }
+const ro = new ResizeObserver(tamanho); ro.observe(view); tamanho();
+if (view.clientWidth/view.clientHeight < 1.2) { const k = 1.25/Math.max(0.45, view.clientWidth/view.clientHeight); cam.position.multiplyScalar(k); CAMS.iso[0]=CAMS.iso[0].map(v=>v*k); }
+renderer.setAnimationLoop(() => {
+  if (voo) { voo.k = Math.min(1, voo.k+0.04); const t = 1-(1-voo.k)**3; cam.position.lerpVectors(voo.p0, voo.p1, t); ctl.target.lerpVectors(voo.t0, voo.t1, t); if (voo.k>=1) voo=null; }
+  const dt = Math.min(0.05, relogio.getDelta());
+  if (andar) passo(dt); else ctl.update();
+  renderer.render(scene, cam); lblR.render(scene, cam);
+});
+atualizar();
+window.__modelo = { M, objs, setData:d=>{data=d;atualizar();}, setModo };
+}
+</script>
+</body>
+</html>
